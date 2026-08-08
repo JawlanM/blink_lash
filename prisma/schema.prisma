@@ -1,0 +1,186 @@
+
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  
+}
+
+enum Role {   
+  OWNER
+  STAFF
+  CLIENT
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+  NO_SHOW
+}
+
+model User {
+  id            String         @id @default(cuid())
+  email         String         @unique
+  emailVerified DateTime?
+  name          String?
+  phone         String?
+  role          Role           @default(CLIENT)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  bookingsAsClient Booking[]   @relation("ClientBookings")
+  staffProfile  StaffProfile?
+  accounts      Account[]
+  sessions      Session[]
+  reviews       Review[]
+}
+
+model StaffProfile {
+  id          String         @id @default(cuid())
+  user        User           @relation(fields: [userId], references: [id])
+  userId      String         @unique
+  bio         String?
+  active      Boolean        @default(true)
+  bookings    Booking[]      @relation("StaffBookings")
+  availability Availability[]
+  reviews     Review[]
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+}
+
+model Availability {
+  id         String       @id @default(cuid())
+  staff      StaffProfile @relation(fields: [staffId], references: [id])
+  staffId    String
+  dayOfWeek  Int
+  startTime  String
+  endTime    String
+  createdAt  DateTime     @default(now())
+}
+
+model Service {
+  id          String    @id @default(cuid())
+  name        String
+  eyebrow     String?
+  description String?
+  durationMin Int
+  price       Decimal
+  imageUrl    String?
+  active      Boolean   @default(true)
+  sortOrder   Int       @default(0)
+  bookings    Booking[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model Booking {
+  id          String         @id @default(cuid())
+  client      User           @relation("ClientBookings", fields: [clientId], references: [id])
+  clientId    String
+  staff       StaffProfile?  @relation("StaffBookings", fields: [staffId], references: [id])
+  staffId     String?
+  service     Service        @relation(fields: [serviceId], references: [id])
+  serviceId   String
+  startTime   DateTime
+  endTime     DateTime
+  status      BookingStatus  @default(PENDING)
+  depositPaid Boolean        @default(false)
+  notes       String?
+  reminderSentAt DateTime?
+  review      Review?
+  priceAtBooking Decimal
+  paidAt      DateTime?
+  invoice     Invoice?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  @@index([staffId, startTime, endTime])
+  @@index([clientId])
+}
+
+model Invoice {
+  id            String   @id @default(cuid())
+  booking       Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  bookingId     String   @unique
+  invoiceNumber String   @unique
+  subtotal      Decimal
+  gstAmount     Decimal
+  total         Decimal
+  sentTo        String
+  issuedAt      DateTime @default(now())
+}
+
+model Review {
+  id        String       @id @default(cuid())
+  booking   Booking      @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  bookingId String       @unique
+  staff     StaffProfile @relation(fields: [staffId], references: [id])
+  staffId   String
+  client    User         @relation(fields: [clientId], references: [id])
+  clientId  String
+  rating    Int
+  comment   String?
+  createdAt DateTime     @default(now())
+
+  @@index([staffId])
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model SiteSettings {
+  id              String   @id @default(cuid())
+  businessName    String   @default("Blink Lash")
+  heroImageUrl    String?
+  heroEyebrow     String   @default("Premium Lash Studio")
+  heroTitle       String   @default("Your eyes,")
+  heroTitleItalic String   @default("reimagined.")
+  rating          Float    @default(4.9)
+  reviewCount     Int      @default(300)
+  ctaHeadline     String   @default("Ready for your")
+  ctaHeadlineItalic String @default("lash transformation?")
+  ctaSubtext      String   @default("Book online in under 2 minutes. No deposit required.")
+  address         String   @default("124 Blossom Ave, Suite 3, Beverly Hills")
+  hours           String   @default("Mon–Sat 9am–7pm · Sun 10am–5pm")
+  phone           String   @default("(310) 555-0192")
+  instagramUrl    String?
+  facebookUrl     String?
+  nextInvoiceNumber Int    @default(1)
+  updatedAt       DateTime @updatedAt
+}
