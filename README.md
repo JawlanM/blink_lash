@@ -1,36 +1,66 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Blink Lash
 
-## Getting Started
+A booking and operations platform for a lash studio — client booking, staff scheduling, and business administration in one app. Live at [blinklash.org](https://blinklash.org).
 
-First, run the development server:
+## What it does
+
+**For clients** — book an appointment in a few taps: pick a service, see a calendar with availability highlighted, choose an artist and time slot, and get a confirmation email. No account password, no phone call.
+
+**For staff** — see upcoming and past shifts, mark bookings complete or no-show, and check off deposits and payments.
+
+**For the studio owner** — a full admin console:
+- Manage services (pricing, duration, images)
+- Manage staff: invite by email, set weekly availability, activate/deactivate
+- View and filter all bookings, update statuses, mark paid
+- Client directory with booking history
+- Revenue, no-show rate, and staff ranking on a live dashboard
+- Site content (hero copy, hours, address, socials) editable without a redeploy
+
+**Automated in the background** — booking confirmations, staff notifications, 24-hour reminder emails, and GST invoices are sent automatically; no manual follow-up.
+
+## Tech stack
+
+- **[Next.js 16](https://nextjs.org)** (App Router, Server Actions, Turbopack)
+- **TypeScript** end to end
+- **PostgreSQL** via **[Prisma](https://www.prisma.io)**, hosted on **[Supabase](https://supabase.com)**
+- **[NextAuth v5](https://authjs.dev)** — passwordless email (magic link) auth via **[Resend](https://resend.com)**
+- **Supabase Storage** for service/hero images
+- **Tailwind CSS v4** with a small custom design system (`components/ui`)
+- Deployed on **[Vercel](https://vercel.com)**, DNS on **Cloudflare**
+
+## Local development
 
 ```bash
+npm install
+cp .env.example .env   # fill in DATABASE_URL, AUTH_SECRET, AUTH_RESEND_KEY, etc.
+npx prisma migrate deploy
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+App runs at `http://localhost:3000`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Useful scripts:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run build   # runs pending migrations, then builds for production
+npm run lint
+```
 
-## Learn More
+## Project structure
 
-To learn more about Next.js, take a look at the following resources:
+```
+app/
+  (public)         client-facing home page, booking wizard
+  admin/            owner dashboard — services, staff, clients, shifts, settings
+  staff/            staff shift view
+  client/           client's own appointments
+  api/               route handlers (admin CRUD, cron)
+components/
+  ui/                shared design-system primitives (Button, Card, Calendar, icons, ...)
+lib/                 availability logic, email, invoicing, timezone helpers
+prisma/              schema and migrations
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Deployment
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Auto-deploys from `main` via Vercel. A daily cron job (`vercel.json`) hits `/api/cron/reminders` to send 24-hour appointment reminders, authenticated with `CRON_SECRET`.
