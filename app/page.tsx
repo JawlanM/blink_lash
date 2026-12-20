@@ -17,11 +17,12 @@ export default async function Home() {
       <Header />
 
       {/* Hero */}
-      <section className="relative mx-4 rounded-3xl overflow-hidden aspect-square">
+      <section className="relative mx-4 max-w-[700px] rounded-3xl overflow-hidden aspect-square min-[732px]:mx-auto">
         <Image
           src={settings?.heroImageUrl || "/hero-eye.jpg"}
           alt="Close-up of eye with lash extensions"
           fill
+          sizes="(min-width: 732px) 700px, 100vw"
           className="object-cover"
           priority
         />
@@ -52,7 +53,7 @@ export default async function Home() {
       </section>
 
       {/* Quick Book Card */}
-      <section id="quick-book" className="mx-4 -mt-6 relative bg-white rounded-3xl shadow-lg p-6">
+      <section id="quick-book" className="mx-4 max-w-[700px] -mt-6 relative bg-white rounded-3xl shadow-lg p-6 min-[732px]:mx-auto">
         <p className="text-xs tracking-widest uppercase text-brand font-semibold mb-4">
           Quick Book
         </p>
